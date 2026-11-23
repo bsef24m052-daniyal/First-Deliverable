@@ -116,7 +116,7 @@
 </div>
 
 <div class="row g-3 mb-4">
-    @foreach (var mini in Model.MiniAccounts)
+    @foreach (var mini in Model.MiniAccounts.Take(3))
     {
         var percentage = mini.AssignedBudget > 0
             ? (double)(mini.TotalSpent / mini.AssignedBudget * 100)
