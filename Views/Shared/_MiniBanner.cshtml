@@ -1,0 +1,8 @@
+@model WalletContext
+@if (Model.IsMini)
+{
+    <div class="mini-banner">
+        <span class="tag-badge on-dark">@Model.Mini!.Tag</span>
+        <span>Mini account: <strong>@Model.Mini.Name</strong></span>
+    </div>
+}

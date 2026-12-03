@@ -1,8 +1,9 @@
-﻿using FundWise.Models;
+﻿
+using Fundwise.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-namespace FundWise.Data
+namespace Fundwise.Data
 {
     public class ApplicationDbContext
         : IdentityDbContext<ApplicationUser>
@@ -13,55 +14,70 @@ namespace FundWise.Data
         {
         }
 
-        public DbSet<MainAccount> MainAccounts => Set<MainAccount>();
+        public DbSet<Account> Accounts { get; set; }
 
-        public DbSet<MiniAccount> MiniAccounts => Set<MiniAccount>();
+        public DbSet<MiniAccount> MiniAccounts { get; set; }
 
-        public DbSet<Transaction> Transactions => Set<Transaction>();
+        public DbSet<BankTransaction> Transactions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
 
-            builder.Entity<MainAccount>()
-                .Property(x => x.Balance)
+            // Identity User -> Main Account
+            builder.Entity<Account>()
+                .HasOne(a => a.User)
+                .WithOne()
+                .HasForeignKey<Account>(a => a.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Main Account -> Mini Accounts
+            builder.Entity<MiniAccount>()
+                .HasOne(m => m.Account)
+                .WithMany(a => a.MiniAccounts)
+                .HasForeignKey(m => m.AccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Main Account -> Transactions
+            builder.Entity<BankTransaction>()
+                .HasOne(t => t.Account)
+                .WithMany(a => a.Transactions)
+                .HasForeignKey(t => t.AccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Mini Account -> Transactions
+            builder.Entity<BankTransaction>()
+                .HasOne(t => t.MiniAccount)
+                .WithMany()
+                .HasForeignKey(t => t.MiniAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // One main account per Identity user
+            builder.Entity<Account>()
+                .HasIndex(a => a.UserId)
+                .IsUnique();
+
+            // Unique account number
+            builder.Entity<Account>()
+                .HasIndex(a => a.AccountNumber)
+                .IsUnique();
+
+            // Currency precision
+            builder.Entity<Account>()
+                .Property(a => a.Balance)
                 .HasPrecision(18, 2);
 
             builder.Entity<MiniAccount>()
-                .Property(x => x.AssignedBudget)
+                .Property(m => m.Budget)
                 .HasPrecision(18, 2);
 
             builder.Entity<MiniAccount>()
-                .Property(x => x.TotalSpent)
+                .Property(m => m.Balance)
                 .HasPrecision(18, 2);
 
-            builder.Entity<Transaction>()
-                .Property(x => x.Amount)
+            builder.Entity<BankTransaction>()
+                .Property(t => t.Amount)
                 .HasPrecision(18, 2);
-
-            builder.Entity<MainAccount>()
-                .HasOne<ApplicationUser>()
-                .WithMany()
-                .HasForeignKey(x => x.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            builder.Entity<Transaction>()
-                .HasOne<ApplicationUser>()
-                .WithMany()
-                .HasForeignKey(x => x.UserId)
-                .OnDelete(DeleteBehavior.NoAction);
-
-            builder.Entity<Transaction>()
-                .HasOne<MainAccount>()
-                .WithMany()
-                .HasForeignKey(x => x.MainAccountId)
-                .OnDelete(DeleteBehavior.NoAction);
-
-            builder.Entity<Transaction>()
-                .HasOne<MiniAccount>()
-                .WithMany()
-                .HasForeignKey(x => x.MiniAccountId)
-                .OnDelete(DeleteBehavior.NoAction);
         }
     }
 }

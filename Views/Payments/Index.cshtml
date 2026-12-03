@@ -1,0 +1,48 @@
+@model StatementVm
+@{
+    ViewData["Title"] = "Payments";
+    ViewData["IsMini"] = Model.Wallet.IsMini;
+    var chips = new[] { ("all", "All"), ("Send", "Sent"), ("Bill", "Bills"), ("TopUp", "Top ups") };
+}
+
+@section SubHeader {
+    <partial name="_MiniBanner" model="Model.Wallet" />
+}
+
+<div class="page-head">
+    <a class="back-round" asp-controller="Home" asp-action="Index" asp-route-mini="@Model.Wallet.MiniId" asp-route-main="@(Model.Wallet.IsMini ? (bool?)null : true)" aria-label="Back">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <h1>Payments</h1>
+</div>
+
+<div class="chip-row" id="typeChips">
+    @foreach (var (key, label) in chips)
+    {
+        <button type="button" class="chip @(key == "all" ? "active" : "")" data-type="@key">@label</button>
+    }
+</div>
+
+<div id="paymentsHost" data-url="@Url.Action("List", "Payments")" data-mini="@Model.Wallet.MiniId">
+    <partial name="_StatementTable" model="Model" />
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#typeChips').on('click', '.chip', function () {
+                var $chip = $(this);
+                $('#typeChips .chip').removeClass('active');
+                $chip.addClass('active');
+
+                var $host = $('#paymentsHost').css('opacity', 0.5);
+                $.get($host.data('url'), { type: $chip.data('type'), mini: $host.data('mini') }, function (html) {
+                    $host.html(html).css('opacity', 1).hide().fadeIn('fast');
+                }).fail(function () {
+                    $host.css('opacity', 1);
+                    fwAlert('Could not load payments. Please try again.', 'danger');
+                });
+            });
+        });
+    </script>
+}

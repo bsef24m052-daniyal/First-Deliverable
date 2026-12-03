@@ -1,0 +1,18 @@
+@model WalletContext
+<div class="page-head">
+    <a class="back-round" asp-controller="Home" asp-action="Index" asp-route-mini="@Model.MiniId" asp-route-main="@(Model.IsMini ? (bool?)null : true)" aria-label="Back">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <h1>@ViewData["Heading"]</h1>
+</div>
+
+<div class="avail-pill">
+    <span>@(Model.IsMini ? "Left in " + Model.Mini!.Name : "Available balance")</span>
+    <strong class="@(Model.Balance < 0 ? "neg" : "")">@Model.Balance.ToRs()</strong>
+</div>
+@if (Model.IsMini)
+{
+    <p class="avail-hint">
+        You can go over this budget by up to @(Math.Max(Model.Summary.Unallocated, 0m).ToRs()). You will be asked to confirm first.
+    </p>
+}

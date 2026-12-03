@@ -1,36 +1,49 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace FundWise.Models
+namespace Fundwise.Models
 {
     public class MiniAccount
     {
+        [Key]
         public int Id { get; set; }
 
-        public int MainAccountId { get; set; }
+        [Required]
+        public int AccountId { get; set; }
 
-        [Required, MaxLength(50)]
-        public string Name { get; set; } = "";
+        [Required]
+        [StringLength(60)]
+        public string Name { get; set; } = string.Empty;
 
-        [MaxLength(30)]
-        public string Tag { get; set; } = "";
+        [Required]
+        [StringLength(30)]
+        public string Tag { get; set; } = string.Empty;
 
+        [StringLength(200)]
         public string? Description { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
-        public decimal AssignedBudget { get; set; }
+        public decimal Budget { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
-        public decimal TotalSpent { get; set; }
+        public decimal Balance { get; set; }
 
-        [NotMapped]
-        public decimal RemainingBalance =>
-            AssignedBudget - TotalSpent;
-
-        public bool IsArchived { get; set; }
+        public bool IsDeleted { get; set; } = false;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public DateTime? UpdatedAt { get; set; }
+        // Parent account
+        public Account Account { get; set; } = null!;
+
+        public decimal Spent => Math.Max(0m, Budget - Balance);
+
+        public decimal Remaining => Balance > 0 ? Balance : 0;
+
+        public decimal Overspent => Balance < 0 ? -Balance : 0;
+
+        public int PercentLeft =>
+            Budget <= 0
+                ? 0
+                : (int)Math.Clamp(Math.Round(Remaining / Budget * 100), 0, 100);
     }
 }

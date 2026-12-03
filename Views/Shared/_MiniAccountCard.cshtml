@@ -1,0 +1,54 @@
+@model MiniCardVm
+@{
+    var m = Model.Mini;
+    var over = m.Overspent > 0;
+}
+<article class="fw-card mini-card @(Model.Locked ? "is-locked" : "")">
+    <div class="mini-top">
+        <span class="tag-badge">@m.Tag</span>
+        <div class="dropdown">
+            <button type="button" class="btn-dots" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account options">
+                <i class="bi bi-three-dots-vertical"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item" asp-controller="Accounts" asp-action="Edit" asp-route-id="@m.Id">
+                        <i class="bi bi-pencil me-2"></i>Edit account
+                    </a>
+                </li>
+                <li>
+                    <button type="button" class="dropdown-item text-danger js-delete-mini" data-id="@m.Id" data-name="@m.Name">
+                        <i class="bi bi-trash me-2"></i>Delete account
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <h3 class="mini-name">@m.Name</h3>
+    @if (!string.IsNullOrWhiteSpace(m.Description))
+    {
+        <p class="mini-desc">@m.Description</p>
+    }
+
+    <div class="mini-balance @(over ? "neg" : "")">@m.Balance.ToRs()</div>
+
+    <div class="progress progress-fw" role="progressbar" aria-label="Balance left" aria-valuenow="@m.PercentLeft" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar @(over ? "over" : "")" style="width: @(m.PercentLeft)%"></div>
+    </div>
+
+    <div class="mini-detail">
+        <span>@m.Spent.ToRs() used of @m.Budget.ToRs()</span>
+        <span class="@(over ? "neg" : "")">@(over ? "Over by " + m.Overspent.ToRs() : m.Remaining.ToRs() + " left")</span>
+    </div>
+
+    @if (Model.Locked)
+    {
+        <div class="lock-note"><i class="bi bi-lock-fill"></i> Locked. Lower the assigned balances to open it.</div>
+        <button type="button" class="btn btn-view" disabled>Locked</button>
+    }
+    else
+    {
+        <a class="btn btn-view" asp-controller="Home" asp-action="Index" asp-route-mini="@m.Id">View Account</a>
+    }
+</article>

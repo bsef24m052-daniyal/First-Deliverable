@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore.Migrations;
 using System;
 
-namespace FundWise.Data.Migrations
+namespace Fundwise.Data.Migrations
 {
     public partial class CreateIdentitySchema : Migration
     {

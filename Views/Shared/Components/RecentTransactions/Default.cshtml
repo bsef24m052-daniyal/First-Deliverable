@@ -1,0 +1,31 @@
+@model IReadOnlyList<Fundwise.Models.BankTransaction>
+@{
+    var miniId = ViewData["MiniId"] as int?;
+}
+<section class="mt-4" aria-labelledby="recentTransactionsHeading">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 id="recentTransactionsHeading" class="h5 mb-0">Recent activity</h2>
+        <a asp-controller="Statement" asp-action="Index" asp-route-mini="@miniId" class="small">View statement</a>
+    </div>
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-light border mb-0">Your recent transactions will appear here.</div>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var item in Model)
+            {
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">@item.Title</div>
+                        <small class="text-muted">@item.CreatedAt.ToDmyHm()</small>
+                    </div>
+                    <span class="fw-semibold @(item.IsCredit ? "text-success" : "text-dark")">
+                        @(item.IsCredit ? "+" : "-")@item.Amount.ToRs()
+                    </span>
+                </div>
+            }
+        </div>
+    }
+</section>

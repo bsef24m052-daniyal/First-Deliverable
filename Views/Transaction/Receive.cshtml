@@ -1,0 +1,42 @@
+@model WalletContext
+@{
+    ViewData["Title"] = "Receive Money";
+    ViewData["Heading"] = "Receive Money";
+    ViewData["IsMini"] = Model.IsMini;
+}
+
+@section SubHeader {
+    <partial name="_MiniBanner" model="Model" />
+}
+
+<partial name="_TxnHeader" model="Model" />
+
+<form id="txnForm" class="fw-card form-card" novalidate data-url="@Url.Action("Submit", "Transaction")">
+    <input type="hidden" name="Type" value="Receive" />
+    <input type="hidden" name="Mini" value="@Model.MiniId" />
+    <input type="hidden" name="Confirmed" value="false" />
+
+    <p class="form-help">Add money to @(Model.IsMini ? "this mini account" : "your account"). This is a demo, so no real money moves.</p>
+
+    <div class="mb-3">
+        <label class="form-label" for="Amount">Amount (Rs)</label>
+        <input class="form-control" id="Amount" name="Amount" inputmode="decimal" required placeholder="0" autocomplete="off" />
+        <div class="invalid-feedback"></div>
+        <div class="quick-amounts">
+            @foreach (var amt in new[] { 1000, 5000, 10000, 25000 })
+            {
+                <button type="button" class="chip js-quick" data-amount="@amt">@amt.ToString("N0")</button>
+            }
+        </div>
+    </div>
+    <div class="mb-4">
+        <label class="form-label" for="Counterparty">Source <span class="text-muted">(optional)</span></label>
+        <input class="form-control" id="Counterparty" name="Counterparty" maxlength="60" placeholder="Cash deposit" autocomplete="off" />
+        <div class="invalid-feedback"></div>
+    </div>
+
+    <div id="formAlert" class="alert alert-danger py-2 d-none"></div>
+    <button type="submit" class="btn btn-fw w-100">Add money</button>
+</form>
+
+<partial name="_TxnSuccess" model="Model" />

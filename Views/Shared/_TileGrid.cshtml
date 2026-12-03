@@ -1,0 +1,24 @@
+@model WalletContext
+@{
+    var mini = Model.MiniId;
+}
+<div class="tile-grid">
+    <a class="tile" asp-controller="Transaction" asp-action="Send" asp-route-mini="@mini">
+        <span class="tile-icon"><i class="bi bi-send"></i></span><span class="tile-text">Send Money</span>
+    </a>
+    <a class="tile" asp-controller="Transaction" asp-action="Receive" asp-route-mini="@mini">
+        <span class="tile-icon"><i class="bi bi-box-arrow-in-down"></i></span><span class="tile-text">Receive Money</span>
+    </a>
+    <a class="tile" asp-controller="Transaction" asp-action="PayBill" asp-route-mini="@mini">
+        <span class="tile-icon"><i class="bi bi-receipt"></i></span><span class="tile-text">Pay Bill</span>
+    </a>
+    <a class="tile" asp-controller="Transaction" asp-action="TopUp" asp-route-mini="@mini">
+        <span class="tile-icon"><i class="bi bi-phone"></i></span><span class="tile-text">Top Up</span>
+    </a>
+    <a class="tile" asp-controller="Payments" asp-action="Index" asp-route-mini="@mini">
+        <span class="tile-icon"><i class="bi bi-wallet2"></i></span><span class="tile-text">Payments</span>
+    </a>
+    <a class="tile" asp-controller="Cards" asp-action="Index" asp-route-mini="@mini">
+        <span class="tile-icon"><i class="bi bi-credit-card"></i></span><span class="tile-text">Cards</span>
+    </a>
+</div>

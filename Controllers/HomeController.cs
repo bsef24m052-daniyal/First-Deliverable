@@ -1,76 +1,71 @@
-using FundWise.Models;
-using FundWise.Repositories;
-using FundWise.ViewModels;
+using Fundwise.Models;
+using Fundwise.Models.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
-namespace FundWise.Controllers
+namespace Fundwise.Controllers;
+
+[Authorize]
+public class HomeController : Controller
 {
-    [Authorize]
-    public class HomeController : Controller
+    private readonly IAccountRepository _accounts;
+    private readonly IMiniAccountRepository _minis;
+    private readonly UserManager<ApplicationUser> _users;
+    public HomeController(IAccountRepository accounts, IMiniAccountRepository minis, UserManager<ApplicationUser> users)
+    { _accounts = accounts; _minis = minis; _users = users; }
+
+    public async Task<IActionResult> Index(int? mini, bool main = false)
     {
-        private readonly UserManager<ApplicationUser> _users;
-        private readonly IAccountRepository _accounts;
-        private readonly ITransactionRepository _transactions;
+        var user = await _users.GetUserAsync(User); if (user == null) return Challenge();
+        var account = await _accounts.GetByUserIdAsync(user.Id); if (account == null) return NotFound("Main account was not found.");
+        var minis = (await _minis.GetByAccountIdAsync(account.Id)).Where(m => !m.IsDeleted).ToList();
+        var summary = new AccountSummary { Total = account.Balance, Allocated = minis.Where(m => m.Balance > 0).Sum(m => m.Balance), Overspent = minis.Sum(m => m.Overspent) };
+        MiniAccount? selected = null;
 
-        public HomeController(
-            UserManager<ApplicationUser> users,
-            IAccountRepository accounts,
-            ITransactionRepository transactions)
+        // Explicit main=true navigation always returns to the main account.
+        // When no wallet is given, the last selected mini wallet is restored from the session,
+        // but a stale, deleted or locked value silently falls back to the main account.
+        var restored = false;
+        if (main)
         {
-            _users = users;
-            _accounts = accounts;
-            _transactions = transactions;
+            HttpContext.Session.Remove("LastSelectedMiniAccountId");
+            mini = null;
+        }
+        else if (!mini.HasValue)
+        {
+            mini = HttpContext.Session.GetInt32("LastSelectedMiniAccountId");
+            restored = mini.HasValue;
         }
 
-        public async Task<IActionResult> Index()
+        if (mini.HasValue && restored)
         {
-            var user = await _users.GetUserAsync(User);
-
-            if (user == null)
-                return Challenge();
-
-            var main = await _accounts.GetMainAccountAsync(user.Id);
-
-            if (main == null)
-                return RedirectToAction("Profile");
-
-            var minis = await _accounts.GetMiniAccountsAsync(main.Id);
-
-            var recent = await _transactions.GetTransactionsAsync(
-                main.Id, null, null);
-
-            var vm = new DashboardViewModel
+            selected = minis.FirstOrDefault(m => m.Id == mini.Value);
+            if (selected == null || summary.IsLocked)
             {
-                User = user,
-                MainAccount = main,
-                MiniAccounts = minis,
-                RecentTransactions = recent.Take(5).ToList(),
-                UnallocatedBalance =
-                    await _accounts.GetUnallocatedBalanceAsync(main.Id)
-            };
-
-            return View(vm);
+                HttpContext.Session.Remove("LastSelectedMiniAccountId");
+                selected = null;
+            }
         }
-
-        public async Task<IActionResult> Profile()
+        else if (mini.HasValue)
         {
-            var user = await _users.GetUserAsync(User);
-
-            if (user == null)
-                return Challenge();
-
-            var main = await _accounts.GetMainAccountAsync(user.Id);
-
-            return View(new ProfileViewModel
+            if (summary.IsLocked)
             {
-                User = user,
-                MainAccount = main
-            });
+                TempData["Error"] = "Mini accounts are locked while allocated balances exceed the main balance.";
+                return RedirectToAction("Index", "Accounts");
+            }
+            selected = minis.FirstOrDefault(m => m.Id == mini.Value);
+            if (selected == null)
+            {
+                HttpContext.Session.Remove("LastSelectedMiniAccountId");
+                return NotFound("Mini-account not found.");
+            }
         }
-
-        [AllowAnonymous]
-        public IActionResult Privacy() => View();
+        if (selected != null) HttpContext.Session.SetInt32("LastSelectedMiniAccountId", selected.Id);
+        var wallet = new WalletContext { Account = account, Mini = selected, Summary = summary };
+        ViewData["IsMini"] = wallet.IsMini;
+        return View(wallet);
     }
+
+    [AllowAnonymous] public IActionResult Error() => View();
 }

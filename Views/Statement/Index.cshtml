@@ -1,0 +1,49 @@
+@model StatementVm
+@{
+    ViewData["Title"] = "Statement";
+    ViewData["IsMini"] = Model.Wallet.IsMini;
+    var chips = new[] { ("week", "Past week"), ("month", "Past month"), ("year", "Past year"), ("all", "All time") };
+}
+
+@section SubHeader {
+    <partial name="_MiniBanner" model="Model.Wallet" />
+}
+
+<div class="page-head">
+    <a class="back-round" asp-controller="Home" asp-action="Index" asp-route-mini="@Model.Wallet.MiniId" asp-route-main="@(Model.Wallet.IsMini ? (bool?)null : true)" aria-label="Back">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <h1>Statement</h1>
+</div>
+
+<div class="chip-row" id="rangeChips">
+    @foreach (var (key, label) in chips)
+    {
+        <button type="button" class="chip @(Model.Range == key ? "active" : "")" data-range="@key">@label</button>
+    }
+</div>
+
+<div id="statementHost" data-url="@Url.Action("Load", "Statement")" data-mini="@Model.Wallet.MiniId">
+    <partial name="_StatementTable" model="Model" />
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // AJAX: reload only the table when a filter is clicked
+            $('#rangeChips').on('click', '.chip', function () {
+                var $chip = $(this);
+                $('#rangeChips .chip').removeClass('active');
+                $chip.addClass('active');
+
+                var $host = $('#statementHost').css('opacity', 0.5);
+                $.get($host.data('url'), { range: $chip.data('range'), mini: $host.data('mini') }, function (html) {
+                    $host.html(html).css('opacity', 1).hide().fadeIn('fast');
+                }).fail(function () {
+                    $host.css('opacity', 1);
+                    fwAlert('Could not load the statement. Please try again.', 'danger');
+                });
+            });
+        });
+    </script>
+}

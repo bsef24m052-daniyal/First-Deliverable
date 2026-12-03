@@ -1,0 +1,44 @@
+@model WalletContext
+@{
+    ViewData["Title"] = "Send Money";
+    ViewData["Heading"] = "Send Money";
+    ViewData["IsMini"] = Model.IsMini;
+}
+
+@section SubHeader {
+    <partial name="_MiniBanner" model="Model" />
+}
+
+<partial name="_TxnHeader" model="Model" />
+
+<form id="txnForm" class="fw-card form-card" novalidate data-url="@Url.Action("Submit", "Transaction")">
+    <input type="hidden" name="Type" value="Send" />
+    <input type="hidden" name="Mini" value="@Model.MiniId" />
+    <input type="hidden" name="Confirmed" value="false" />
+
+    <div class="mb-3">
+        <label class="form-label" for="Reference">Recipient number</label>
+        <input class="form-control js-digits" id="Reference" name="Reference" inputmode="numeric" maxlength="16"
+               pattern="\d{10,16}" required placeholder="Account or mobile number" autocomplete="off" />
+        <div class="invalid-feedback"></div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="Counterparty">Recipient name <span class="text-muted">(optional)</span></label>
+        <input class="form-control" id="Counterparty" name="Counterparty" maxlength="60" autocomplete="off" />
+        <div class="invalid-feedback"></div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="Amount">Amount (Rs)</label>
+        <input class="form-control" id="Amount" name="Amount" inputmode="decimal" required placeholder="0" autocomplete="off" />
+        <div class="invalid-feedback"></div>
+    </div>
+    <div class="mb-4">
+        <label class="form-label" for="Note">Note <span class="text-muted">(optional)</span></label>
+        <input class="form-control" id="Note" name="Note" maxlength="200" autocomplete="off" />
+    </div>
+
+    <div id="formAlert" class="alert alert-danger py-2 d-none"></div>
+    <button type="submit" class="btn btn-fw w-100">Send money</button>
+</form>
+
+<partial name="_TxnSuccess" model="Model" />

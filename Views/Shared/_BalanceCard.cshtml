@@ -1,0 +1,35 @@
+@model WalletContext
+@{
+    var balanceText = Model.Balance.ToRs();
+}
+<section class="balance-card">
+    <div class="balance-top">
+        <span class="label">@(Model.IsMini ? "Mini account" : "Account holder")</span>
+        @if (Model.IsMini)
+        {
+            <span class="tag-badge on-dark">@Model.Mini!.Tag</span>
+        }
+    </div>
+    <h2 class="balance-name">@Model.Title</h2>
+
+    <div class="label mt-3">Balance</div>
+    <div class="balance-line">
+        <span class="balance-amount @(Model.Balance < 0 ? "neg" : "")" data-value="@balanceText">****</span>
+        <button type="button" class="btn-eye js-balance-toggle" aria-label="Show or hide balance">
+            <i class="bi bi-eye"></i>
+        </button>
+    </div>
+
+    @if (!Model.IsMini && Model.Summary.Overspent > 0)
+    {
+        <div class="overspent-chip">
+            <i class="bi bi-arrow-down-right"></i>
+            Used by mini accounts beyond budget: <strong>-@Model.Summary.Overspent.ToRs()</strong>
+        </div>
+    }
+
+    <div class="label mt-3">@(Model.IsMini ? "Linked account number" : "Account number")</div>
+    <div class="balance-account">@Model.Account.AccountNumber</div>
+
+    <a class="btn btn-statement" asp-controller="Statement" asp-action="Index" asp-route-mini="@Model.MiniId">View Statement</a>
+</section>

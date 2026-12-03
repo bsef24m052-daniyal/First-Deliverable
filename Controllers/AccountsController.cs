@@ -1,195 +1,82 @@
-using FundWise.Models;
-using FundWise.Repositories;
-using FundWise.ViewModels;
+using Fundwise.Models;
+using Fundwise.Models.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
-namespace FundWise.Controllers
+namespace Fundwise.Controllers
 {
     [Authorize]
     public class AccountsController : Controller
     {
-        private readonly UserManager<ApplicationUser> _users;
         private readonly IAccountRepository _accounts;
-        private readonly ITransactionRepository _transactions;
+        private readonly IMiniAccountRepository _minis;
+        private readonly IMiniAccountService _service;
+        private readonly UserManager<ApplicationUser> _users;
 
-        public AccountsController(
-            UserManager<ApplicationUser> users,
-            IAccountRepository accounts,
-            ITransactionRepository transactions)
+        public AccountsController(IAccountRepository accounts, IMiniAccountRepository minis, IMiniAccountService service, UserManager<ApplicationUser> users)
+        { _accounts = accounts; _minis = minis; _service = service; _users = users; }
+
+        private async Task<string?> CurrentUserId() => (await _users.GetUserAsync(User))?.Id;
+
+        private async Task<AccountsVm?> BuildVmAsync(string userId)
         {
-            _users = users;
-            _accounts = accounts;
-            _transactions = transactions;
-        }
-
-        private async Task<MainAccount?> GetMainAsync()
-        {
-            var user = await _users.GetUserAsync(User);
-
-            return user == null
-                ? null
-                : await _accounts.GetMainAccountAsync(user.Id);
+            var account = await _accounts.GetByUserIdAsync(userId);
+            if (account == null) return null;
+            var minis = (await _minis.GetByAccountIdAsync(account.Id)).Where(m => !m.IsDeleted).ToList();
+            var summary = new AccountSummary { Total = account.Balance, Allocated = minis.Where(m => m.Balance > 0).Sum(m => m.Balance), Overspent = minis.Sum(m => m.Overspent) };
+            return new AccountsVm { Main = new WalletContext { Account = account, Summary = summary }, Minis = minis };
         }
 
         public async Task<IActionResult> Index()
         {
-            var main = await GetMainAsync();
-
-            if (main == null)
-                return NotFound();
-
-            var available =
-                await _accounts.GetUnallocatedBalanceAsync(main.Id);
-
-            ViewBag.Unallocated = available;
-
-            if (available < 0)
-            {
-                ViewBag.AllocationWarning =
-                    "Your allocations exceed your available main balance. Adjust your mini-account budgets before accessing them.";
-            }
-
-            return View(await _accounts.GetMiniAccountsAsync(main.Id));
+            var userId = await CurrentUserId(); if (userId == null) return Challenge();
+            var vm = await BuildVmAsync(userId); if (vm == null) return NotFound("Main account not found.");
+            return View(vm);
         }
 
-        [HttpGet]
-        public async Task<IActionResult> Create()
+        [HttpGet] public async Task<IActionResult> Content()
         {
-            var main = await GetMainAsync();
-
-            if (main == null)
-                return NotFound();
-
-            ViewBag.Unallocated =
-                await _accounts.GetUnallocatedBalanceAsync(main.Id);
-
-            return View(new MiniAccountViewModel());
+            var userId = await CurrentUserId(); if (userId == null) return Unauthorized();
+            var vm = await BuildVmAsync(userId); if (vm == null) return NotFound();
+            return PartialView("_AccountsContent", vm);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(MiniAccountViewModel model)
+        [HttpGet] public IActionResult Create() => View(new MiniAccountForm());
+
+        [HttpPost] [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(MiniAccountForm form)
         {
-            var main = await GetMainAsync();
-
-            if (main == null)
-                return NotFound();
-
-            if (!ModelState.IsValid)
-            {
-                ViewBag.Unallocated =
-                    await _accounts.GetUnallocatedBalanceAsync(main.Id);
-
-                return View(model);
-            }
-
-            try
-            {
-                await _accounts.CreateMiniAccountAsync(
-                    main.Id,
-                    model.Name,
-                    model.Tag,
-                    model.Description,
-                    model.AssignedBudget);
-
-                TempData["Success"] = "Mini account created.";
-                return RedirectToAction(nameof(Index));
-            }
-            catch (InvalidOperationException ex)
-            {
-                ModelState.AddModelError("", ex.Message);
-
-                ViewBag.Unallocated =
-                    await _accounts.GetUnallocatedBalanceAsync(main.Id);
-
-                return View(model);
-            }
+            if (!ModelState.IsValid) return View(form);
+            var userId = await CurrentUserId(); if (userId == null) return Challenge();
+            var result = await _service.CreateAsync(userId, form);
+            if (!result.Ok) { ModelState.AddModelError(string.Empty, result.Message); return View(form); }
+            TempData["Success"] = result.Message; return RedirectToAction(nameof(Index));
         }
 
-        [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        [HttpGet] public async Task<IActionResult> Edit(int id)
         {
-            var main = await GetMainAsync();
-
-            if (main == null)
-                return NotFound();
-
-            var minis = await _accounts.GetMiniAccountsAsync(main.Id);
-            var mini = minis.FirstOrDefault(x => x.Id == id);
-
-            if (mini == null)
-                return NotFound();
-
-            return View(new MiniAccountViewModel
-            {
-                Id = mini.Id,
-                Name = mini.Name,
-                Tag = mini.Tag,
-                Description = mini.Description,
-                AssignedBudget = mini.AssignedBudget
-            });
+            var userId = await CurrentUserId(); if (userId == null) return Challenge();
+            var mini = await _service.GetAsync(userId, id); if (mini == null) return NotFound();
+            return View(new MiniAccountForm { Id = mini.Id, Name = mini.Name, Tag = mini.Tag, Description = mini.Description, Budget = mini.Budget });
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(MiniAccountViewModel model)
+        [HttpPost] [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(MiniAccountForm form)
         {
-            var main = await GetMainAsync();
-
-            if (main == null)
-                return NotFound();
-
-            if (!ModelState.IsValid)
-                return View(model);
-
-            try
-            {
-                await _accounts.UpdateMiniAccountAsync(
-                    main.Id,
-                    model.Id,
-                    model.Name,
-                    model.Tag,
-                    model.Description,
-                    model.AssignedBudget);
-
-                TempData["Success"] = "Mini account updated.";
-                return RedirectToAction(nameof(Index));
-            }
-            catch (InvalidOperationException ex)
-            {
-                ModelState.AddModelError("", ex.Message);
-                return View(model);
-            }
+            if (!ModelState.IsValid) return View(form);
+            var userId = await CurrentUserId(); if (userId == null) return Challenge();
+            var result = await _service.UpdateAsync(userId, form);
+            if (!result.Ok) { ModelState.AddModelError(string.Empty, result.Message); return View(form); }
+            TempData["Success"] = result.Message; return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Details(int id)
+        [HttpPost] [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(int id)
         {
-            var main = await GetMainAsync();
-
-            if (main == null)
-                return NotFound();
-
-            var minis = await _accounts.GetMiniAccountsAsync(main.Id);
-            var mini = minis.FirstOrDefault(x => x.Id == id);
-
-            if (mini == null)
-                return NotFound();
-
-            if (await _accounts.GetUnallocatedBalanceAsync(main.Id) < 0)
-            {
-                TempData["Error"] =
-                    "Adjust your allocations before accessing mini accounts.";
-
-                return RedirectToAction(nameof(Index));
-            }
-
-            ViewBag.Transactions =
-                await _transactions.GetTransactionsAsync(
-                    main.Id, id, null);
-
-            return View(mini);
+            var userId = await CurrentUserId(); if (userId == null) return Unauthorized();
+            var result = await _service.DeleteAsync(userId, id);
+            return Json(new { success = result.Ok, message = result.Message });
         }
     }
 }

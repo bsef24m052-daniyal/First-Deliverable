@@ -1,0 +1,49 @@
+@model MiniAccountForm
+@{
+    var isEdit = Model.Id > 0;
+}
+<div class="page-head">
+    <a class="back-round" asp-action="Index" aria-label="Back"><i class="bi bi-arrow-left"></i></a>
+    <h1>@(isEdit ? "Edit account" : "Create account")</h1>
+</div>
+
+<div class="avail-hint mb-3">@ViewData["Hint"]</div>
+
+<form asp-action="@(isEdit ? "Edit" : "Create")" method="post" class="fw-card form-card">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" placeholder="Groceries" autocomplete="off" />
+        <span asp-validation-for="Name" class="field-error"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Tag" class="form-label"></label>
+        <input asp-for="Tag" class="form-control" list="tagSuggestions" placeholder="Needs" autocomplete="off" />
+        <datalist id="tagSuggestions">
+            <option value="Needs"></option>
+            <option value="Savings"></option>
+            <option value="Travel"></option>
+            <option value="Bills"></option>
+            <option value="Fun"></option>
+        </datalist>
+        <span asp-validation-for="Tag" class="field-error"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Budget" class="form-label"></label>
+        <input asp-for="Budget" class="form-control" inputmode="decimal" placeholder="0" autocomplete="off" />
+        <span asp-validation-for="Budget" class="field-error"></span>
+    </div>
+    <div class="mb-4">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="2" placeholder="What is this money for?"></textarea>
+        <span asp-validation-for="Description" class="field-error"></span>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-fw flex-fill" asp-action="Index">Cancel</a>
+        <button type="submit" class="btn btn-fw flex-fill">@(isEdit ? "Save changes" : "Create account")</button>
+    </div>
+</form>

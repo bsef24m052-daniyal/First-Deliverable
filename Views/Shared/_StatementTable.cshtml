@@ -1,0 +1,54 @@
+@* Rendered inside the page and re-rendered by AJAX when a filter is clicked *@
+@model StatementVm
+
+<div class="stat-row">
+    @if (!Model.OutgoingOnly)
+    {
+        <div class="stat">
+            <span class="label-sm">Money in</span>
+            <strong class="pos">+@Model.TotalIn.ToRs()</strong>
+        </div>
+    }
+    <div class="stat">
+        <span class="label-sm">@(Model.OutgoingOnly ? "Total paid out" : "Money out")</span>
+        <strong class="neg">-@Model.TotalOut.ToRs()</strong>
+    </div>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-receipt-cutoff"></i>
+        <p>No transactions for this filter yet.</p>
+    </div>
+}
+else
+{
+    <div class="txn-list">
+        @foreach (var t in Model.Items)
+        {
+            <div class="txn-row">
+                <div class="txn-icon @(t.IsCredit ? "in" : "out")"><i class="bi @t.IconClass"></i></div>
+                <div class="txn-body">
+                    <div class="txn-title">@t.Title</div>
+                    <div class="txn-meta">
+                        @t.CreatedAt.ToDmyHm()
+                        @if (!string.IsNullOrWhiteSpace(t.Reference) && t.Type != TxnTypes.Receive)
+                        {
+                            <span class="txn-ref">Ref @t.Reference</span>
+                        }
+                        @if (!Model.Wallet.IsMini)
+                        {
+                            <span class="acct-label @(t.MiniAccountId.HasValue ? "mini" : "")">@(t.MiniAccountName ?? "Main")</span>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(t.Note))
+                    {
+                        <div class="txn-note">@t.Note</div>
+                    }
+                </div>
+                <div class="txn-amount @(t.IsCredit ? "pos" : "neg")">@(t.IsCredit ? "+" + t.Amount.ToRs() : "-" + t.Amount.ToRs())</div>
+            </div>
+        }
+    </div>
+}

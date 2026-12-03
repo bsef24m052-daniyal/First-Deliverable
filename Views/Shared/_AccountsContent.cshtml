@@ -1,0 +1,48 @@
+@* Summary + cards. Reloaded through AJAX after a delete. *@
+@model AccountsVm
+@{
+    var s = Model.Main.Summary;
+}
+
+@if (s.IsLocked)
+{
+    <div class="alert alert-warning d-flex gap-2 align-items-start">
+        <i class="bi bi-lock-fill"></i>
+        <span>Your balance (@s.Total.ToRs()) is lower than the amount assigned to mini accounts (@s.Allocated.ToRs()). They stay locked until you lower the assigned balances with Edit account.</span>
+    </div>
+}
+
+<div class="summary-row">
+    <div class="fw-card summary-card">
+        <span class="label-sm">Allocated</span>
+        <strong>@s.Allocated.ToRs()</strong>
+    </div>
+    <div class="fw-card summary-card">
+        <span class="label-sm">Unallocated</span>
+        <strong class="@(s.Unallocated < 0 ? "neg" : "")">@s.Unallocated.ToRs()</strong>
+    </div>
+</div>
+<div class="summary-foot">
+    <span>Total balance @s.Total.ToRs()</span>
+    @if (s.Overspent > 0)
+    {
+        <span class="neg">Used beyond budgets -@s.Overspent.ToRs()</span>
+    }
+</div>
+
+@if (Model.Minis.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-piggy-bank"></i>
+        <p>No mini accounts yet. Create one to set money aside for groceries, travel or anything else.</p>
+    </div>
+}
+else
+{
+    <div class="mini-list">
+        @foreach (var mini in Model.Minis)
+        {
+            @await Html.PartialAsync("_MiniAccountCard", new MiniCardVm { Mini = mini, Locked = s.IsLocked })
+        }
+    </div>
+}

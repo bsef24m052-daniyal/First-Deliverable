@@ -1,0 +1,16 @@
+@* Confirmation card used by both the power icon and the profile Logout button *@
+<div class="modal fade" id="logoutModal" tabindex="-1" aria-labelledby="logoutTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content confirm-card">
+            <div class="confirm-icon"><i class="bi bi-power"></i></div>
+            <h5 id="logoutTitle" class="confirm-title">Log out of Fundwise?</h5>
+            <p class="confirm-text">You will need to sign in again to see your accounts.</p>
+            <div class="confirm-actions">
+                <button type="button" class="btn btn-outline-fw" data-bs-dismiss="modal">No</button>
+                <button type="button" class="btn btn-fw" id="logoutYes">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="logoutForm" method="post" asp-area="Identity" asp-page="/Account/Logout"></form>

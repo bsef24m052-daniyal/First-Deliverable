@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#027078" />
+    <title>@ViewData["Title"] - Fundwise</title>
+    <partial name="_HeadAssets" />
+</head>
+<body class="auth-body">
+    <div class="auth-wrap">
+        <div class="auth-brand">
+            <span class="auth-logo"><i class="bi bi-bank2"></i></span>
+            <span class="auth-name">Fundwise</span>
+        </div>
+
+        @RenderBody()
+    </div>
+
+    <partial name="_ScriptsCore" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

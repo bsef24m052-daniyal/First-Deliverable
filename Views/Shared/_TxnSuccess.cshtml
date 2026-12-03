@@ -1,0 +1,8 @@
+@model WalletContext
+<div id="successCard" class="fw-card success-card d-none">
+    <div class="success-icon"><i class="bi bi-check-lg"></i></div>
+    <h2>Done</h2>
+    <p id="successText"></p>
+    <a class="btn btn-fw w-100" asp-controller="Home" asp-action="Index" asp-route-mini="@Model.MiniId" asp-route-main="@(Model.IsMini ? (bool?)null : true)">Back to home</a>
+    <a class="btn btn-outline-fw w-100 mt-2" asp-controller="Statement" asp-action="Index" asp-route-mini="@Model.MiniId">View Statement</a>
+</div>

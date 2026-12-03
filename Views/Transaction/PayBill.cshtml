@@ -1,0 +1,46 @@
+@model WalletContext
+@{
+    ViewData["Title"] = "Pay Bill";
+    ViewData["Heading"] = "Pay Bill";
+    ViewData["IsMini"] = Model.IsMini;
+}
+
+@section SubHeader {
+    <partial name="_MiniBanner" model="Model" />
+}
+
+<partial name="_TxnHeader" model="Model" />
+
+<form id="txnForm" class="fw-card form-card" novalidate data-url="@Url.Action("Submit", "Transaction")">
+    <input type="hidden" name="Type" value="Bill" />
+    <input type="hidden" name="Mini" value="@Model.MiniId" />
+    <input type="hidden" name="Confirmed" value="false" />
+
+    <div class="mb-3">
+        <label class="form-label" for="Category">Bill type</label>
+        <select class="form-select" id="Category" name="Category" required>
+            <option value="">Choose a bill type</option>
+            <option>Electricity</option>
+            <option>Gas</option>
+            <option>Water</option>
+            <option>Internet</option>
+        </select>
+        <div class="invalid-feedback"></div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="Reference">Consumer number</label>
+        <input class="form-control js-digits" id="Reference" name="Reference" inputmode="numeric" maxlength="14"
+               pattern="\d{14}" required placeholder="14 digits" autocomplete="off" />
+        <div class="invalid-feedback"></div>
+    </div>
+    <div class="mb-4">
+        <label class="form-label" for="Amount">Amount (Rs)</label>
+        <input class="form-control" id="Amount" name="Amount" inputmode="decimal" required placeholder="0" autocomplete="off" />
+        <div class="invalid-feedback"></div>
+    </div>
+
+    <div id="formAlert" class="alert alert-danger py-2 d-none"></div>
+    <button type="submit" class="btn btn-fw w-100">Pay bill</button>
+</form>
+
+<partial name="_TxnSuccess" model="Model" />

@@ -1,0 +1,86 @@
+@model CardVm
+@{
+    ViewData["Title"] = "Cards";
+    ViewData["IsMini"] = Model.Wallet.IsMini;
+    var card = Model.Card;
+}
+
+@section SubHeader {
+    <partial name="_MiniBanner" model="Model.Wallet" />
+}
+
+<div class="page-head">
+    <a class="back-round" asp-controller="Home" asp-action="Index" asp-route-mini="@Model.Wallet.MiniId" asp-route-main="@(Model.Wallet.IsMini ? (bool?)null : true)" aria-label="Back">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <h1>Cards</h1>
+</div>
+
+<div id="bankCard" class="bank-card @(card.IsFrozen ? "frozen" : "")">
+    <div class="bank-card-top">
+        <span class="bank-card-brand">Fundwise</span>
+        <span class="frozen-badge"><i class="bi bi-snow2"></i> Frozen</span>
+    </div>
+    <div class="card-chip"></div>
+    <div id="cardNumber" class="card-number" data-full="@card.FormattedNumber" data-masked="@card.MaskedNumber">@card.MaskedNumber</div>
+    <div class="bank-card-bottom">
+        <div>
+            <span class="label-sm">Card holder</span>
+            <div class="card-value">@card.HolderName</div>
+        </div>
+        <div>
+            <span class="label-sm">Expires</span>
+            <div class="card-value">@card.Expiry</div>
+        </div>
+        <div>
+            <span class="label-sm">CVV</span>
+            <div id="cardCvv" class="card-value" data-full="@card.Cvv">&bull;&bull;&bull;</div>
+        </div>
+    </div>
+</div>
+
+<div class="fw-card switch-card">
+    <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" id="toggleReveal" />
+        <label class="form-check-label" for="toggleReveal">Show card details</label>
+    </div>
+    <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" id="toggleFreeze"
+               data-url="@Url.Action("Toggle", "Cards")" data-mini="@Model.Wallet.MiniId" @(card.IsFrozen ? "checked" : "") />
+        <label class="form-check-label" for="toggleFreeze">Freeze card</label>
+    </div>
+    <p id="freezeState" class="switch-hint">
+        @(card.IsFrozen ? "Card is frozen. Bill payments and top ups are blocked." : "Card is active.")
+    </p>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var $card = $('#bankCard');
+
+            $('#toggleReveal').on('change', function () {
+                var show = this.checked, $n = $('#cardNumber'), $c = $('#cardCvv');
+                $n.text(show ? $n.attr('data-full') : $n.attr('data-masked'));
+                $c.text(show ? $c.attr('data-full') : '\u2022\u2022\u2022');
+            });
+
+            // AJAX: freeze / unfreeze
+            $('#toggleFreeze').on('change', function () {
+                var $t = $(this);
+                $.post($t.data('url'), { mini: $t.data('mini') })
+                    .done(function (r) {
+                        if (!r.success) { $t.prop('checked', !$t.prop('checked')); return; }
+                        $card.toggleClass('frozen', r.frozen);
+                        $('#freezeState').text(r.frozen
+                            ? 'Card is frozen. Bill payments and top ups are blocked.'
+                            : 'Card is active.');
+                    })
+                    .fail(function () {
+                        $t.prop('checked', !$t.prop('checked'));
+                        fwAlert('Could not update the card. Please try again.', 'danger');
+                    });
+            });
+        });
+    </script>
+}

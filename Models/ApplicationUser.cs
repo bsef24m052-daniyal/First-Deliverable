@@ -1,26 +1,26 @@
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
 
-namespace FundWise.Models
+namespace Fundwise.Models
 {
     public class ApplicationUser : IdentityUser
     {
-        [Required, MaxLength(15)]
-        public string CNIC { get; set; } = "";
+        [Required]
+        [StringLength(100)]
+        public string FullName { get; set; } = string.Empty;
 
-        [Required, MaxLength(20)]
-        public string AccountNumber { get; set; } = "";
+        [Required]
+        [StringLength(15)]
+        public string CNIC { get; set; } = string.Empty;
 
-        [Required, Phone]
-        public string MobileNumber { get; set; } = "";
+        [Required]
+        [StringLength(15)]
+        public string MobileNumber { get; set; } = string.Empty;
 
         [Required]
         public DateTime DateOfBirth { get; set; }
 
-        [Required, MaxLength(100)]
-        public string SecurityQuestion { get; set; } = "";
-
-        [Required]
-        public string SecurityAnswerHash { get; set; } = "";
+        [StringLength(30)]
+        public string? AccountNumber { get; set; }
     }
 }
